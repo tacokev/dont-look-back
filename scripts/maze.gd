@@ -1,5 +1,5 @@
 class_name Maze
-## A random crypt: two-tile-wide corridors, no dead ends, always fully connected.
+## A random maze: two-tile-wide corridors, some open rooms, no dead ends, always fully connected.
 
 const TILE := 16
 const PITCH := 3 # two floor tiles plus one wall tile
@@ -11,9 +11,10 @@ var h: int
 var grid := AStarGrid2D.new()
 var _wall: PackedByteArray
 var _rng: RandomNumberGenerator
+var _wet := {}
 
 
-func _init(c: int, r: int, rng: RandomNumberGenerator) -> void:
+func _init(c: int, r: int, rng: RandomNumberGenerator, rooms := 0, loops := 0.14, wet := false) -> void:
 	cols = c
 	rows = r
 	_rng = rng
@@ -26,7 +27,14 @@ func _init(c: int, r: int, rng: RandomNumberGenerator) -> void:
 			for i in 4:
 				_wall[(1 + y * PITCH + i / 2) * w + 1 + x * PITCH + i % 2] = 0
 	_carve()
-	_open_dead_ends()
+	_open_dead_ends(loops)
+	for i in rooms:
+		_clear_room(Vector2i(rng.randi_range(0, cols - 2), rng.randi_range(0, rows - 2)))
+	if wet:
+		for y in rows:
+			for x in cols:
+				if rng.randf() < 0.6:
+					_wet[Vector2i(x, y)] = true
 	grid.region = Rect2i(0, 0, w, h)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
@@ -122,11 +130,22 @@ func _carve() -> void:
 		stack.append(c + d)
 
 
-func _open_dead_ends() -> void:
+## Knocks out every wall inside a block of 2x2 cells.
+func _clear_room(c: Vector2i) -> void:
+	for y in PITCH * 2 - 1:
+		for x in PITCH * 2 - 1:
+			_wall[(c.y * PITCH + 1 + y) * w + c.x * PITCH + 1 + x] = 0
+
+
+func is_wet(t: Vector2i) -> bool:
+	return _wet.has((t - Vector2i.ONE) / PITCH) and _wet.has(t / PITCH) and not is_wall(t.x, t.y)
+
+
+func _open_dead_ends(loops: float) -> void:
 	for y in rows:
 		for x in cols:
 			var c := Vector2i(x, y)
 			var closed := _neighbours(c).filter(func(d: Vector2i) -> bool: return not _is_open(c, d))
 			var exits := _neighbours(c).size() - closed.size()
-			if not closed.is_empty() and (exits < 2 or _rng.randf() < 0.14):
+			if not closed.is_empty() and (exits < 2 or _rng.randf() < loops):
 				_open(c, closed[_rng.randi() % closed.size()])

@@ -8,13 +8,14 @@ const RED := Color("ff3b3b")
 const DIM := Color("9a90b8")
 const INK := Color("0a0712")
 
-var game: Node2D
+var game: Node
 var _font: FontFile = preload("res://fonts/PressStart2P.ttf")
 var _touch_seen := false
 var _stick_id := -1
 var _stick_from: Vector2
 var _stick_to: Vector2
 var _sprint_id := -1
+var _look_id := -1
 
 
 func _ready() -> void:
@@ -29,7 +30,12 @@ func _pause_button() -> Rect2:
 	return Rect2(size.x / 2 - 14, 2, 28, 22)
 
 
-## Left half of the screen is a floating joystick, right half is the sprint button.
+func _run_button() -> Rect2:
+	return Rect2(size.x - 62, size.y - 62, 56, 56)
+
+
+## Left half of the screen is a floating joystick. On the right, drag to look around
+## or hold the RUN button.
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		_touch_seen = true
@@ -43,12 +49,18 @@ func _input(event: InputEvent) -> void:
 				_stick_id = event.index
 				_stick_from = event.position
 				_stick_to = event.position
-			elif _sprint_id < 0:
+			elif _run_button().has_point(event.position):
 				_sprint_id = event.index
+			elif _look_id < 0:
+				_look_id = event.index
 		elif event.index == _stick_id:
 			_stick_id = -1
 		elif event.index == _sprint_id:
 			_sprint_id = -1
+		elif event.index == _look_id:
+			_look_id = -1
+	elif event is InputEventScreenDrag and event.index == _look_id:
+		game.look(event.relative * 0.012)
 	elif event is InputEventScreenDrag and event.index == _stick_id:
 		_stick_to = event.position
 	var pull := _stick_to - _stick_from
@@ -125,7 +137,7 @@ func _draw_title() -> void:
 	_centered("LOOK BACK", mid - 24, RED, 24)
 	_prompt("TAP TO START" if _touch_seen else "PRESS ENTER OR CLICK", mid + 2)
 	_centered("GRAB THE RELICS, FIND THE EXIT", floor_y + 16)
-	_centered("DRAG: MOVE  HOLD RIGHT: RUN" if _touch_seen else "WASD/ARROWS: MOVE  SHIFT: RUN", floor_y + 30, DIM)
+	_centered("LEFT: MOVE  RIGHT: LOOK" if _touch_seen else "WASD: MOVE  MOUSE: LOOK  SHIFT: RUN", floor_y + 30, DIM)
 	_centered("BEST %d" % game.best if game.best > 0 else "P: PAUSE  M: MUTE", floor_y + 44, DIM)
 
 
@@ -161,27 +173,39 @@ func _draw_play() -> void:
 		_draw_compass()
 	if game.message_time > 0.0:
 		_centered(game.message, size.y / 2 - 38, GOLD if game.exit_open else WHITE, 16 if game.message.length() * 16 < size.x - 8 else 8)
+		if game.hint != "":
+			_centered(game.hint, size.y / 2 - 24, DIM)
 	if _touch_seen and game.state == game.State.PLAY:
 		_draw_touch()
 
 
-## A small arrow around the player that points to the closest relic, or to the exit.
+## Arrows around the player: green for the closest relic, gold for the exit,
+## red for a monster that is close, which matters most when it is behind you.
 func _draw_compass() -> void:
 	var target: Vector2 = game.exit_pos
 	if not game.exit_open:
 		var closest := INF
-		for it in game.items:
-			if it.id in game.RELICS and game.player_pos.distance_to(it.pos) < closest:
-				closest = game.player_pos.distance_to(it.pos)
-				target = it.pos
+		for it: Dictionary in game.items:
+			var at: Vector2 = it.pos
+			if it.id in game.RELICS and game.player_pos.distance_to(at) < closest:
+				closest = game.player_pos.distance_to(at)
+				target = at
+	_arrow(target, GOLD if game.exit_open else Color("4fe08a"), 40.0)
+	for m in game.monsters:
+		if game.player_pos.distance_to(m.pos) < 110.0:
+			_arrow(m.pos, RED, 52.0)
+
+
+func _arrow(target: Vector2, color: Color, reach: float) -> void:
 	var to: Vector2 = target - game.player_pos
-	if to.length() < 60.0:
+	if to.length() < 24.0:
 		return
-	var dir := to.normalized()
-	var at: Vector2 = game.get_viewport().get_canvas_transform() * game.player_pos + dir * 30.0
+	var dir := to.normalized().rotated(-game.yaw)
+	var middle: Vector2 = game.player_on_screen()
+	# Squashed, so the ring looks like it lies on the ground.
+	var at := middle + dir * Vector2(reach, reach * 0.55)
 	var side := dir.orthogonal()
-	var color := GOLD if game.exit_open else Color("4fe08a")
-	draw_colored_polygon(PackedVector2Array([at + dir * 5, at + side * 4 - dir * 2, at - side * 4 - dir * 2]), Color(color, 0.85))
+	draw_colored_polygon(PackedVector2Array([at + dir * 6, at + side * 4 - dir * 3, at - side * 4 - dir * 3]), Color(color, 0.9))
 
 
 func _draw_touch() -> void:
@@ -190,8 +214,8 @@ func _draw_touch() -> void:
 	var knob := base + ((_stick_to - _stick_from).limit_length(16) if _stick_id >= 0 else Vector2.ZERO)
 	draw_rect(Rect2(base - Vector2(20, 20), Vector2(40, 40)), soft)
 	draw_rect(Rect2(knob - Vector2(8, 8), Vector2(16, 16)), Color(1, 1, 1, 0.35))
-	var b := Vector2(size.x - 42, size.y - 42)
-	draw_rect(Rect2(b - Vector2(20, 20), Vector2(40, 40)), Color(GOLD, 0.45 if _sprint_id >= 0 else 0.2))
+	var b := _run_button().get_center()
+	draw_rect(_run_button(), Color(GOLD, 0.45 if _sprint_id >= 0 else 0.2))
 	_text("RUN", b + Vector2(-12, 4))
 	var p := _pause_button()
 	draw_rect(Rect2(p.position + Vector2(9, 5), Vector2(4, 12)), Color(1, 1, 1, 0.5))

@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 mkdir -p build/web
+"$GODOT" --headless --path . --import
 "$GODOT" --headless --path . --export-release Web build/web/index.html
 SITE="$(mktemp -d)"
 cp build/web/* "$SITE"
