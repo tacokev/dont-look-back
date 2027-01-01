@@ -3,44 +3,26 @@ class_name Themes
 ## roster: which monsters live there, in the order they are added as floors get harder.
 
 const LIST: Array[Dictionary] = [
-	{"name": "CRYPT", "wall": "brick", "floor": "slabs", "a": "6b5a8c", "b": "3c3054", "f": "554a6e", "fog": "0c0816",
-		"ambient": "6a5a9a", "torch": "ff8a3c", "height": 2.0, "roof": false, "rooms": 1, "loops": 0.14, "prop": "urn", "roster": ["brute", "ghost"]},
-	{"name": "SEWER", "wall": "sewer", "floor": "slabs", "a": "6f7f5a", "b": "36442f", "f": "4f5a45", "fog": "0a140c",
-		"ambient": "5f8a62", "torch": "b8ff6a", "height": 2.6, "roof": true, "rooms": 1, "loops": 0.25, "prop": "barrel", "wet": true, "roster": ["slime", "brute"]},
-	{"name": "GARDEN", "wall": "hedge", "floor": "grass", "a": "3f8a48", "b": "1d4a2c", "f": "3a5c34", "fog": "0b1830",
-		"ambient": "6c86c0", "torch": "ffe08a", "height": 1.8, "roof": false, "rooms": 3, "loops": 0.3, "prop": "mushroom", "roster": ["spider", "ghost"]},
-	{"name": "ICE CAVE", "wall": "ice", "floor": "ice", "a": "9fdcf5", "b": "4a86b8", "f": "86b8d8", "fog": "10283c",
-		"ambient": "7fa8cc", "torch": "8ae8ff", "height": 2.2, "roof": false, "rooms": 2, "loops": 0.2, "prop": "crystal", "slippery": true, "roster": ["watcher", "ghost"]},
-	{"name": "FORGE", "wall": "lava", "floor": "lava", "a": "4a3030", "b": "ff7a1c", "f": "3a2828", "fog": "220a04",
-		"ambient": "a05a40", "torch": "ff5a1c", "height": 2.6, "roof": true, "rooms": 2, "loops": 0.2, "prop": "ember", "roster": ["imp", "brute", "spider"]},
-	{"name": "LIBRARY", "wall": "books", "floor": "planks", "a": "7a4a2a", "b": "3c2214", "f": "7a5232", "fog": "120a06",
-		"ambient": "8a6a50", "torch": "ffc86a", "height": 2.6, "roof": true, "rooms": 1, "loops": 0.1, "prop": "books", "roster": ["watcher", "ghost", "spider"]},
-	{"name": "LAB", "wall": "panel", "floor": "tiles", "a": "b8c4cc", "b": "5a6a78", "f": "94a2ac", "fog": "0a1418",
-		"ambient": "7a95a0", "torch": "7affc8", "height": 2.4, "roof": true, "rooms": 3, "loops": 0.15, "prop": "tank", "roster": ["slime", "imp", "spider", "brute"]},
-	{"name": "THE VOID", "wall": "void", "floor": "void", "a": "2a1450", "b": "e05aff", "f": "1c0e38", "fog": "08020f",
-		"ambient": "8a4ac0", "torch": "e05aff", "height": 1.4, "roof": false, "rooms": 4, "loops": 0.35, "prop": "shard", "roster": ["watcher", "imp", "ghost", "brute", "spider"]},
+	{"name": "CRYPT", "wall": "brick", "floor": "slabs", "a": "6b5a8c", "b": "3c3054", "f": "554a6e", "ambient": "6a5a9a", "torch": "ff8a3c", "rooms": 1, "loops": 0.14, "prop": "urn", "roster": ["brute", "ghost"]},
+	{"name": "SEWER", "wall": "sewer", "floor": "slabs", "a": "6f7f5a", "b": "36442f", "f": "4f5a45", "ambient": "5f8a62", "torch": "b8ff6a", "rooms": 1, "loops": 0.25, "prop": "barrel", "wet": true, "roster": ["slime", "brute"]},
+	{"name": "GARDEN", "wall": "hedge", "floor": "grass", "a": "3f8a48", "b": "1d4a2c", "f": "3a5c34", "ambient": "6c86c0", "torch": "ffe08a", "rooms": 3, "loops": 0.3, "prop": "mushroom", "roster": ["spider", "ghost"]},
+	{"name": "ICE CAVE", "wall": "ice", "floor": "ice", "a": "9fdcf5", "b": "4a86b8", "f": "86b8d8", "ambient": "7fa8cc", "torch": "8ae8ff", "rooms": 2, "loops": 0.2, "prop": "crystal", "slippery": true, "roster": ["watcher", "ghost"]},
+	{"name": "FORGE", "wall": "lava", "floor": "lava", "a": "4a3030", "b": "ff7a1c", "f": "3a2828", "ambient": "a05a40", "torch": "ff5a1c", "rooms": 2, "loops": 0.2, "prop": "ember", "roster": ["imp", "brute", "spider"]},
+	{"name": "LIBRARY", "wall": "books", "floor": "planks", "a": "7a4a2a", "b": "3c2214", "f": "7a5232", "ambient": "8a6a50", "torch": "ffc86a", "rooms": 1, "loops": 0.1, "prop": "pile", "roster": ["watcher", "ghost", "spider"]},
+	{"name": "LAB", "wall": "panel", "floor": "tiles", "a": "b8c4cc", "b": "5a6a78", "f": "94a2ac", "ambient": "7a95a0", "torch": "7affc8", "rooms": 3, "loops": 0.15, "prop": "tank", "roster": ["slime", "imp", "spider", "brute"]},
+	{"name": "THE VOID", "wall": "void", "floor": "void", "a": "2a1450", "b": "e05aff", "f": "1c0e38", "ambient": "8a4ac0", "torch": "e05aff", "rooms": 4, "loops": 0.35, "prop": "shard", "roster": ["watcher", "imp", "ghost", "brute", "spider"]},
 ]
 
 const SIZE := 16
-
-static var _cache := {}
-
 
 static func for_level(level: int) -> Dictionary:
 	return LIST[(level - 1) % LIST.size()]
 
 
-static func texture(kind: String, a: Color, b: Color) -> Texture2D:
-	var key := kind + a.to_html() + b.to_html()
-	if not _cache.has(key):
-		_cache[key] = ImageTexture.create_from_image(_paint(kind, a, b))
-	return _cache[key]
-
-
-## Paints one 16x16 tile. a is the main colour, b the second one.
-static func _paint(kind: String, a: Color, b: Color) -> Image:
+## Paints one 16x16 tile. a is the main colour, b the second one; variant changes the speckles.
+static func paint(kind: String, a: Color, b: Color, variant := 0) -> Image:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(kind)
+	rng.seed = hash(kind) + variant
 	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	for y in SIZE:
 		for x in SIZE:
@@ -96,16 +78,3 @@ static func _paint(kind: String, a: Color, b: Color) -> Image:
 					c = a.lightened(0.3) if wave % 8 == 0 else a
 			img.set_pixel(x, y, Color(c.r + noise, c.g + noise, c.b + noise, 1.0).clamp())
 	return img
-
-
-## Glow map for the styles whose second colour shines.
-static func glow_texture(kind: String) -> Texture2D:
-	var key := "glow_" + kind
-	if not _cache.has(key):
-		var img := _paint(kind, Color.BLACK, Color.WHITE)
-		for y in SIZE:
-			for x in SIZE:
-				var v := 1.0 if img.get_pixel(x, y).v > 0.7 else 0.0
-				img.set_pixel(x, y, Color(v, v, v))
-		_cache[key] = ImageTexture.create_from_image(img)
-	return _cache[key]
